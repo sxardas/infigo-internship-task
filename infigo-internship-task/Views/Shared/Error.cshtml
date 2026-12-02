@@ -1,0 +1,16 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="ck-empty">
+    <h1 class="ck-empty-title">Something went wrong</h1>
+    <p class="ck-empty-text">An error occurred while processing your request. Please try again.</p>
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="ck-empty-text"><strong>Request ID:</strong> <code>@Model.RequestId</code></p>
+    }
+
+    <a class="btn btn-primary" asp-controller="Projects" asp-action="Index">Back to projects</a>
+</div>

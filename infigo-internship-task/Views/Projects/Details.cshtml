@@ -1,0 +1,130 @@
+@model ProjectResponse
+@{
+    ViewData["Title"] = Model.Name;
+
+    ProjectProgressSummary progress = ViewBag.Progress
+        ?? new ProjectProgressSummary(0, 0, 0, 0, 0, 0);
+    IReadOnlyList<TaskItemResponse> tasks = ViewBag.Tasks;
+    TaskItemCriteria criteria = ViewBag.Criteria;
+    var filter = criteria.IsCompleted;
+    var titleContains = criteria.TitleContains;
+    var dueBefore = criteria.DueBefore?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    var allCount = Model.Tasks.Count;
+    var completedCount = Model.Tasks.Count(t => t.IsCompleted);
+    var notCompletedCount = allCount - completedCount;
+
+    var taskPercent = progress.CompletedTasksPercentage.ToString("0.#", CultureInfo.InvariantCulture);
+    var checklistPercent = progress.CompletedChecklistItemsPercentage.ToString("0.#", CultureInfo.InvariantCulture);
+}
+
+<a class="ck-back" asp-controller="Projects" asp-action="Index">All projects</a>
+
+<div class="ck-page-head">
+    <div class="ck-page-head-text">
+        <h1 class="ck-h1">@Model.Name</h1>
+        <p class="ck-lead">@Model.Description</p>
+    </div>
+
+    <div class="ck-actions">
+        <a class="btn btn-primary" asp-controller="Tasks" asp-action="Create" asp-route-projectId="@Model.Id">New task</a>
+        <a class="btn btn-outline-secondary" asp-controller="Projects" asp-action="Update" asp-route-id="@Model.Id">Edit project</a>
+        <form asp-controller="Projects" asp-action="Delete" asp-route-id="@Model.Id" method="post"
+              data-confirm="Delete this project? This cannot be undone.">
+            <button type="submit" class="btn btn-outline-danger">Delete</button>
+        </form>
+    </div>
+</div>
+
+<section class="ck-card ck-summary" aria-label="Project progress">
+    <div class="ck-ring" style="--p: @taskPercent" role="img" aria-label="@taskPercent% of tasks completed">
+        <span class="ck-ring-value">@taskPercent<small>%</small></span>
+    </div>
+
+    <dl class="ck-tiles">
+        <div class="ck-tile">
+            <dt>Total tasks</dt>
+            <dd>@progress.TotalTasks</dd>
+        </div>
+        <div class="ck-tile">
+            <dt>Completed tasks</dt>
+            <dd>@progress.CompletedTasks</dd>
+        </div>
+        <div class="ck-tile">
+            <dt>Completed</dt>
+            <dd>@taskPercent%</dd>
+            <partial name="_ProgressBar" model="progress.CompletedTasksPercentage" />
+        </div>
+
+        @* Bonus: прогресс по пунктам чеклистов *@
+        <div class="ck-tile ck-tile-wide">
+            <dt>Checklist items</dt>
+            <dd>
+                @progress.CompletedChecklistItems
+                <span class="ck-of">of @progress.TotalChecklistItems done (@checklistPercent%)</span>
+            </dd>
+            <partial name="_ProgressBar" model="progress.CompletedChecklistItemsPercentage" />
+        </div>
+    </dl>
+</section>
+
+<div class="ck-section-head">
+    <h2 class="ck-h2">Tasks</h2>
+
+    <nav class="ck-seg" aria-label="Filter tasks">
+        <a class="ck-seg-link @(filter is null ? "is-active" : "")"
+           asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Id"
+           asp-route-titleContains="@titleContains" asp-route-dueBefore="@dueBefore"
+           aria-current="@(filter is null ? "true" : null)">All <span>@allCount</span></a>
+
+        <a class="ck-seg-link @(filter == true ? "is-active" : "")"
+           asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Id" asp-route-isCompleted="true"
+           asp-route-titleContains="@titleContains" asp-route-dueBefore="@dueBefore"
+           aria-current="@(filter == true ? "true" : null)">Completed <span>@completedCount</span></a>
+
+        <a class="ck-seg-link @(filter == false ? "is-active" : "")"
+           asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Id" asp-route-isCompleted="false"
+           asp-route-titleContains="@titleContains" asp-route-dueBefore="@dueBefore"
+           aria-current="@(filter == false ? "true" : null)">Not completed <span>@notCompletedCount</span></a>
+    </nav>
+</div>
+
+@if (allCount > 0)
+{
+    <form class="ck-filter" method="get" asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Id">
+        @if (filter.HasValue)
+        {
+            <input type="hidden" name="isCompleted" value="@(filter.Value ? "true" : "false")" />
+        }
+        <div class="ck-filter-grow">
+            <label class="form-label" for="titleContains">Title contains</label>
+            <input type="search" class="form-control" id="titleContains" name="titleContains" value="@titleContains" maxlength="200" />
+        </div>
+        <div>
+            <label class="form-label" for="dueBefore">Due before</label>
+            <input type="date" class="form-control" id="dueBefore" name="dueBefore" value="@dueBefore" />
+        </div>
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a class="btn btn-outline-secondary" asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Id">Reset</a>
+    </form>
+}
+
+@if (allCount == 0)
+{
+    <div class="ck-empty">
+        <h3 class="ck-empty-title">No tasks yet</h3>
+        <p class="ck-empty-text">This project doesn't have any tasks.</p>
+    </div>
+}
+else if (tasks.Count == 0)
+{
+    <div class="ck-empty">
+        <h3 class="ck-empty-title">No tasks match this filter</h3>
+        <p class="ck-empty-text">Try a different filter to see the rest of the tasks.</p>
+        <a class="btn btn-outline-secondary" asp-controller="Projects" asp-action="Details" asp-route-id="@Model.Id">Show all tasks</a>
+    </div>
+}
+else
+{
+    <partial name="_TaskList" model="tasks" />
+}

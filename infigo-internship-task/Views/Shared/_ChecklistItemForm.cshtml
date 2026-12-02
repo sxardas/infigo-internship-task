@@ -1,0 +1,47 @@
+@model ChecklistItemCreate
+@{
+    var errors = ViewData.ModelState
+        .Where(e => e.Key.StartsWith("NewChecklistItem", StringComparison.Ordinal))
+        .SelectMany(e => e.Value!.Errors)
+        .Select(e => e.ErrorMessage)
+        .Distinct()
+        .ToList();
+
+    var hasError = errors.Count > 0;
+    var firstError = errors.FirstOrDefault();
+}
+
+<form class="ck-add" asp-controller="Tasks" asp-action="AddChecklistItem" asp-route-taskId="@Model.TaskItemId" method="post">
+    <label class="form-label" for="NewChecklistItem_Title">New checklist item</label>
+
+    <div class="ck-add-row">
+        <input type="text"
+               class="form-control @(hasError ? "input-validation-error" : "")"
+               id="NewChecklistItem_Title"
+               name="NewChecklistItem.Title"
+               value="@Model.Title"
+               maxlength="200"
+               placeholder="What needs to be done?"
+               autocomplete="off"
+               data-val="true"
+               data-val-required="Title is required."
+               data-val-length="Title must be at most 200 characters."
+               data-val-length-max="200" />
+        <button type="submit" class="btn btn-primary">Add item</button>
+    </div>
+
+    <span class="@(hasError ? "field-validation-error" : "field-validation-valid")"
+          data-valmsg-for="NewChecklistItem.Title"
+          data-valmsg-replace="true">@firstError</span>
+
+    <div class="form-check mt-2">
+        <input type="checkbox"
+               class="form-check-input"
+               id="NewChecklistItem_IsDone"
+               name="NewChecklistItem.IsDone"
+               value="true"
+               checked="@Model.IsDone" />
+        <label class="form-check-label" for="NewChecklistItem_IsDone">Already done</label>
+        <input type="hidden" name="NewChecklistItem.IsDone" value="false" />
+    </div>
+</form>

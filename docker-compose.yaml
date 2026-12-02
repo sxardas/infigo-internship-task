@@ -1,0 +1,50 @@
+﻿name: stand-task-checklist
+
+services:
+  # === APPLICATION ===
+  sql-server:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sql-server
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${DATABASE_PASSWORD}
+    networks:
+      - net-task-checklist
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql-server-data:/var/opt/mssql
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -d master -Q \"SELECT 1\" || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+  
+  web-app:
+    image: web-app
+    build:
+      context: .
+      dockerfile: infigo-internship-task/Dockerfile
+    container_name: web-app
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=sql-server,1433;Database=task-checklist-db;User Id=${DATABASE_USERNAME};Password=${DATABASE_PASSWORD};TrustServerCertificate=True;
+    networks:
+      - net-task-checklist
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    depends_on:
+      sql-server:
+        condition: service_healthy
+
+
+# === NETWORK & VOLUMES ===
+networks:
+  net-task-checklist:
+    driver: bridge
+
+volumes:
+  sql-server-data:

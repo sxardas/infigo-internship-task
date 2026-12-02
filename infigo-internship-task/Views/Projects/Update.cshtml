@@ -1,0 +1,31 @@
+@model ProjectUpdate
+@{
+    ViewData["Title"] = "Edit project";
+    int projectId = ViewBag.ProjectId;
+}
+
+<div class="ck-form-card">
+    <h1 class="ck-h1">Edit project</h1>
+
+    <form asp-controller="Projects" asp-action="Update" asp-route-id="@projectId" method="post">
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">Name</label>
+            <input asp-for="Name" class="form-control" maxlength="200" autocomplete="off" />
+            <span asp-validation-for="Name"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="4" maxlength="1000"></textarea>
+            <span asp-validation-for="Description"></span>
+        </div>
+
+        <div class="ck-form-actions">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a class="btn btn-outline-secondary" asp-controller="Projects" asp-action="Details" asp-route-id="@projectId">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,75 @@
+@model IReadOnlyList<ProjectResponse>
+@{
+    ViewData["Title"] = "Projects";
+
+    ProjectCriteria criteria = ViewBag.Criteria;
+    var isFiltered = !string.IsNullOrWhiteSpace(criteria.Name);
+}
+
+<div class="ck-page-head">
+    <div class="ck-page-head-text">
+        <h1 class="ck-h1">Projects</h1>
+        <p class="ck-lead">Pick a project to see its tasks and how far along it is.</p>
+    </div>
+
+    <div class="ck-actions">
+        <a class="btn btn-primary" asp-controller="Projects" asp-action="Create">New project</a>
+    </div>
+</div>
+
+<form class="ck-filter" method="get" asp-controller="Projects" asp-action="Index">
+    <div class="ck-filter-grow">
+        <label class="form-label" for="name">Name</label>
+        <input type="search" class="form-control" id="name" name="name" value="@criteria.Name" maxlength="200" />
+    </div>
+    <button type="submit" class="btn btn-primary">Search</button>
+    <a class="btn btn-outline-secondary" asp-controller="Projects" asp-action="Index">Reset</a>
+</form>
+
+@if (Model.Count == 0 && isFiltered)
+{
+    <div class="ck-empty">
+        <h2 class="ck-empty-title">No projects match your search</h2>
+        <p class="ck-empty-text">Try a different name or reset the filter.</p>
+    </div>
+}
+else if (Model.Count == 0)
+{
+    <div class="ck-empty">
+        <h2 class="ck-empty-title">No projects yet</h2>
+        <p class="ck-empty-text">Create your first project to start tracking tasks.</p>
+    </div>
+}
+else
+{
+    <div class="ck-grid">
+        @foreach (var project in Model)
+        {
+            var totalTasks = project.Tasks.Count;
+            var completedTasks = project.Tasks.Count(t => t.IsCompleted);
+            var percent = totalTasks == 0 ? 0d : Math.Round((double)completedTasks / totalTasks * 100, 1);
+            var percentText = percent.ToString("0.#", CultureInfo.InvariantCulture);
+
+            var totalChecklist = project.Tasks.Sum(t => t.ChecklistItems.Count);
+            var completedChecklist = project.Tasks.Sum(t => t.ChecklistItems.Count(c => c.IsDone));
+
+            <a class="ck-card ck-project" asp-controller="Projects" asp-action="Details" asp-route-id="@project.Id">
+                <div class="ck-project-top">
+                    <span class="ck-project-title">@project.Name</span>
+                    <span class="ck-chip @(totalTasks > 0 && completedTasks == totalTasks ? "ck-chip-done" : "")">@percentText%</span>
+                </div>
+
+                <p class="ck-project-desc mb-0">@project.Description</p>
+
+                <div class="ck-project-foot">
+                    <div class="ck-stat-line">
+                        <span>Tasks completed</span>
+                        <strong>@completedTasks / @totalTasks</strong>
+                    </div>
+                    <partial name="_ProgressBar" model="percent" />
+                    <div class="ck-project-sub">Checklist items: @completedChecklist / @totalChecklist</div>
+                </div>
+            </a>
+        }
+    </div>
+}

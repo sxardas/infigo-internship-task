@@ -1,0 +1,116 @@
+@model TaskItemResponse
+@{
+    ViewData["Title"] = Model.Title;
+
+    IReadOnlyList<ChecklistItemResponse> items = ViewBag.ChecklistItems;
+    bool? isDoneFilter = ViewBag.IsDoneFilter;
+    ChecklistItemCreate newItem = ViewBag.NewChecklistItem;
+
+    var totalItems = Model.ChecklistItems.Count;
+    var doneItems = Model.ChecklistItems.Count(c => c.IsDone);
+    var todoItems = totalItems - doneItems;
+    var percent = totalItems == 0 ? 0d : Math.Round((double)doneItems / totalItems * 100, 1);
+
+    var isOverdue = !Model.IsCompleted && Model.DueDate.HasValue && Model.DueDate.Value.Date < DateTime.Today;
+    var dueText = Model.DueDate.HasValue
+        ? Model.DueDate.Value.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+        : "No due date";
+}
+
+<a class="ck-back" asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId">Back to project</a>
+
+<div class="ck-page-head">
+    <div class="ck-page-head-text">
+        <div class="ck-title-row">
+            <h1 class="ck-h1">@Model.Title</h1>
+            <span class="ck-chip @(Model.IsCompleted ? "ck-chip-done" : "")">@(Model.IsCompleted ? "Completed" : "In progress")</span>
+            @if (isOverdue)
+            {
+                <span class="ck-chip ck-chip-warn">Overdue</span>
+            }
+        </div>
+        <p class="ck-lead">@Model.Description</p>
+    </div>
+
+    <div class="ck-actions">
+        <a class="btn btn-outline-secondary" asp-controller="Tasks" asp-action="Update" asp-route-id="@Model.Id">Edit task</a>
+        <form asp-controller="Tasks" asp-action="Delete" asp-route-id="@Model.Id" method="post"
+              data-confirm="Delete this task? This cannot be undone.">
+            <button type="submit" class="btn btn-outline-danger">Delete</button>
+        </form>
+    </div>
+</div>
+
+<dl class="ck-facts">
+    <div>
+        <dt>Status</dt>
+        <dd>@(Model.IsCompleted ? "Completed" : "In progress")</dd>
+    </div>
+    <div>
+        <dt>Due date</dt>
+        <dd>@dueText</dd>
+    </div>
+    <div>
+        <dt>Checklist</dt>
+        <dd>@doneItems of @totalItems done</dd>
+    </div>
+</dl>
+
+<section class="ck-card ck-checklist" aria-labelledby="checklist-title">
+    <div class="ck-checklist-head">
+        <h2 class="ck-h2" id="checklist-title">Checklist</h2>
+        <span class="ck-checklist-count">@doneItems / @totalItems done</span>
+    </div>
+
+    @if (totalItems > 0)
+    {
+        <partial name="_ProgressBar" model="percent" />
+
+        <nav class="ck-seg mt-3" aria-label="Filter checklist items">
+            <a class="ck-seg-link @(isDoneFilter is null ? "is-active" : "")"
+               asp-controller="Tasks" asp-action="Details" asp-route-id="@Model.Id"
+               aria-current="@(isDoneFilter is null ? "true" : null)">All <span>@totalItems</span></a>
+
+            <a class="ck-seg-link @(isDoneFilter == false ? "is-active" : "")"
+               asp-controller="Tasks" asp-action="Details" asp-route-id="@Model.Id" asp-route-isDone="false"
+               aria-current="@(isDoneFilter == false ? "true" : null)">To do <span>@todoItems</span></a>
+
+            <a class="ck-seg-link @(isDoneFilter == true ? "is-active" : "")"
+               asp-controller="Tasks" asp-action="Details" asp-route-id="@Model.Id" asp-route-isDone="true"
+               aria-current="@(isDoneFilter == true ? "true" : null)">Done <span>@doneItems</span></a>
+        </nav>
+    }
+
+    @if (totalItems == 0)
+    {
+        <p class="ck-checklist-empty">No checklist items yet. Add the first one below.</p>
+    }
+    else if (items.Count == 0)
+    {
+        <p class="ck-checklist-empty">No checklist items match this filter.</p>
+    }
+    else
+    {
+        <ul class="ck-items">
+            @foreach (var item in items)
+            {
+                <li class="ck-item">
+                    <form asp-controller="Tasks" asp-action="ToggleChecklistItem"
+                          asp-route-taskId="@Model.Id" asp-route-itemId="@item.Id" method="post">
+                        <button type="submit"
+                                class="ck-check @(item.IsDone ? "is-done" : "")"
+                                title="@(item.IsDone ? "Mark as not done" : "Mark as done")"
+                                aria-label="@(item.IsDone ? "Mark as not done" : "Mark as done"): @item.Title"></button>
+                    </form>
+                    <span class="ck-item-title @(item.IsDone ? "is-done" : "")">@item.Title</span>
+                </li>
+            }
+        </ul>
+    }
+
+    <partial name="_ChecklistItemForm" model="newItem" />
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,39 @@
+@model IReadOnlyList<TaskItemResponse>
+@{
+    var today = DateTime.Today;
+}
+
+<ul class="ck-list">
+    @foreach (var task in Model)
+    {
+        var isOverdue = !task.IsCompleted && task.DueDate.HasValue && task.DueDate.Value.Date < today;
+        var dueText = task.DueDate.HasValue
+            ? task.DueDate.Value.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+            : null;
+        var checklistTotal = task.ChecklistItems.Count;
+        var checklistDone = task.ChecklistItems.Count(c => c.IsDone);
+
+        <li>
+            <a class="ck-task" asp-controller="Tasks" asp-action="Details" asp-route-id="@task.Id">
+                <span class="ck-status @(task.IsCompleted ? "is-done" : "")" aria-hidden="true"></span>
+
+                <span class="ck-task-body">
+                    <span class="ck-task-title @(task.IsCompleted ? "is-done" : "")">@task.Title</span>
+                    <span class="ck-task-desc">@task.Description</span>
+                </span>
+
+                <span class="ck-task-meta">
+                    @if (dueText is not null)
+                    {
+                        <span class="ck-chip @(isOverdue ? "ck-chip-warn" : "")">@(isOverdue ? "Overdue" : "Due") @dueText</span>
+                    }
+                    @if (checklistTotal > 0)
+                    {
+                        <span class="ck-mini">Checklist @checklistDone/@checklistTotal</span>
+                    }
+                    <span class="ck-chip @(task.IsCompleted ? "ck-chip-done" : "")">@(task.IsCompleted ? "Completed" : "In progress")</span>
+                </span>
+            </a>
+        </li>
+    }
+</ul>

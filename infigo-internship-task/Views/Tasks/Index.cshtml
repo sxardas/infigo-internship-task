@@ -1,0 +1,63 @@
+@model IReadOnlyList<TaskItemResponse>
+@{
+    ViewData["Title"] = "Tasks";
+
+    TaskItemCriteria criteria = ViewBag.Criteria;
+    IReadOnlyList<ProjectResponse> projects = ViewBag.Projects;
+    var dueBefore = criteria.DueBefore?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var isFiltered = criteria.ProjectId.HasValue
+        || !string.IsNullOrWhiteSpace(criteria.TitleContains)
+        || criteria.IsCompleted.HasValue
+        || criteria.DueBefore.HasValue;
+}
+
+<div class="ck-page-head">
+    <div class="ck-page-head-text">
+        <h1 class="ck-h1">Tasks</h1>
+        <p class="ck-lead">All tasks across projects. To add a task, open a project.</p>
+    </div>
+</div>
+
+<form class="ck-filter" method="get" asp-controller="Tasks" asp-action="Index">
+    <div class="ck-filter-grow">
+        <label class="form-label" for="titleContains">Title contains</label>
+        <input type="search" class="form-control" id="titleContains" name="titleContains" value="@criteria.TitleContains" maxlength="200" />
+    </div>
+    <div>
+        <label class="form-label" for="projectId">Project</label>
+        <select class="form-select" id="projectId" name="projectId">
+            <option value="">All projects</option>
+            @foreach (var project in projects)
+            {
+                <!option value="@project.Id" selected="@(criteria.ProjectId == project.Id)">@project.Name</!option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="isCompleted">Status</label>
+        <select class="form-select" id="isCompleted" name="isCompleted">
+            <option value="">All</option>
+            <!option value="true" selected="@(criteria.IsCompleted == true)">Completed</!option>
+            <!option value="false" selected="@(criteria.IsCompleted == false)">Not completed</!option>
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="dueBefore">Due before</label>
+        <input type="date" class="form-control" id="dueBefore" name="dueBefore" value="@dueBefore" />
+    </div>
+    <button type="submit" class="btn btn-primary">Apply</button>
+    <a class="btn btn-outline-secondary" asp-controller="Tasks" asp-action="Index">Reset</a>
+</form>
+
+@if (Model.Count == 0)
+{
+    <div class="ck-empty">
+        <h2 class="ck-empty-title">@(isFiltered ? "No tasks match this filter" : "No tasks yet")</h2>
+        <p class="ck-empty-text">@(isFiltered ? "Try different filter values." : "Open a project to create its first task.")</p>
+        <a class="btn btn-primary" asp-controller="Projects" asp-action="Index">Go to projects</a>
+    </div>
+}
+else
+{
+    <partial name="_TaskList" model="Model" />
+}
